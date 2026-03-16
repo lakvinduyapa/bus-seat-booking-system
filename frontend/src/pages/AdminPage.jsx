@@ -27,6 +27,10 @@ function AdminPage() {
   const [reservePhone, setReservePhone] = useState("");
   const [reserveScheduleDetails, setReserveScheduleDetails] = useState(null);
 
+  const [editingBooking, setEditingBooking] = useState(null);
+  const [editScheduleDetails, setEditScheduleDetails] = useState(null);
+  const [newSeatNumber, setNewSeatNumber] = useState("");
+
   useEffect(() => {
     fetchRoutes();
     fetchSchedules();
@@ -81,11 +85,9 @@ function AdminPage() {
       });
 
       alert("Route created successfully");
-
       setRouteNumber("");
       setRouteFrom("");
       setRouteTo("");
-
       fetchRoutes();
     } catch (error) {
       alert(error.response?.data?.message || "Failed to create route");
@@ -110,13 +112,11 @@ function AdminPage() {
       });
 
       alert("Schedule created successfully");
-
       setSelectedRouteId("");
       setTravelDate("");
       setTravelTime("");
       setBusNumber("");
       setTotalSeats(40);
-
       fetchSchedules();
     } catch (error) {
       alert(error.response?.data?.message || "Failed to create schedule");
@@ -139,9 +139,7 @@ function AdminPage() {
     }
   };
 
-  const handleReserveSeat = async (e) => {
-    e.preventDefault();
-
+  const handleReserveSeat = async () => {
     if (!reserveScheduleId || !reserveSeatNumber) {
       alert("Please select schedule and seat");
       return;
@@ -165,13 +163,11 @@ function AdminPage() {
       });
 
       alert("Seat reserved successfully");
-
       setReserveScheduleId("");
       setReserveSeatNumber("");
       setReserveName("");
       setReservePhone("");
       setReserveScheduleDetails(null);
-
       fetchSchedules();
       fetchBookings();
     } catch (error) {
@@ -182,9 +178,7 @@ function AdminPage() {
   const handleCancelBooking = async (bookingId) => {
     try {
       await API.put(`/bookings/${bookingId}/cancel`);
-
       alert("Booking cancelled successfully");
-
       fetchBookings();
       fetchSchedules();
 
@@ -196,249 +190,476 @@ function AdminPage() {
     }
   };
 
+  const openSeatChangeModal = async (booking) => {
+    try {
+      const res = await API.get(`/schedules/${booking.busScheduleId}`);
+      setEditingBooking(booking);
+      setEditScheduleDetails(res.data);
+      setNewSeatNumber(booking.seatNumber);
+    } catch (error) {
+      alert("Failed to load seat layout");
+    }
+  };
+
+  const closeSeatChangeModal = () => {
+    setEditingBooking(null);
+    setEditScheduleDetails(null);
+    setNewSeatNumber("");
+  };
+
+  const handleUpdateSeat = async () => {
+    if (!editingBooking || !newSeatNumber) {
+      alert("Please select a new seat");
+      return;
+    }
+
+    try {
+      await API.put(`/bookings/${editingBooking._id}/change-seat`, {
+        newSeatNumber,
+      });
+
+      alert("Seat updated successfully");
+      closeSeatChangeModal();
+      fetchBookings();
+      fetchSchedules();
+
+      if (reserveScheduleId) {
+        handleReserveScheduleChange(reserveScheduleId);
+      }
+    } catch (error) {
+      alert(error.response?.data?.message || "Failed to update seat");
+    }
+  };
+
+  const bookedCount = bookings.filter((b) => b.status === "BOOKED").length;
+  const reservedCount = bookings.filter((b) => b.status === "RESERVED").length;
+  const cancelledCount = bookings.filter((b) => b.status === "CANCELLED").length;
+
+  const getStatusBadge = (status) => {
+    if (status === "BOOKED") return <span className="badge badge-booked">BOOKED</span>;
+    if (status === "RESERVED") return <span className="badge badge-reserved">RESERVED</span>;
+    if (status === "CANCELLED") return <span className="badge badge-cancelled">CANCELLED</span>;
+    return <span className="badge badge-active">{status}</span>;
+  };
+
   return (
-    <div style={{ padding: "20px" }}>
+    <div className="app-shell">
+      <div className="page-container">
+        <div className="topbar">
+          <div>
+            <div className="brand">Admin Dashboard</div>
+            <div className="muted">Manage routes, schedules, seats and bookings.</div>
+          </div>
 
-      <div style={{ display: "flex", justifyContent: "space-between" }}>
-        <h1>Admin Dashboard</h1>
-
-        <button
-          onClick={handleLogout}
-          style={{
-            padding: "10px 16px",
-            border: "none",
-            borderRadius: "8px",
-            background: "#111827",
-            color: "white",
-            cursor: "pointer",
-          }}
-        >
-          Logout
-        </button>
-      </div>
-
-      {/* CREATE ROUTE */}
-
-      <div style={{ marginTop: "30px", border: "1px solid #ccc", padding: "20px", borderRadius: "10px" }}>
-        <h2>Create Route</h2>
-
-        <form onSubmit={handleCreateRoute}>
-          <input
-            type="text"
-            placeholder="Route Number"
-            value={routeNumber}
-            onChange={(e) => setRouteNumber(e.target.value)}
-            style={{ width: "100%", padding: "10px", marginBottom: "10px" }}
-          />
-
-          <input
-            type="text"
-            placeholder="Route From"
-            value={routeFrom}
-            onChange={(e) => setRouteFrom(e.target.value)}
-            style={{ width: "100%", padding: "10px", marginBottom: "10px" }}
-          />
-
-          <input
-            type="text"
-            placeholder="Route To"
-            value={routeTo}
-            onChange={(e) => setRouteTo(e.target.value)}
-            style={{ width: "100%", padding: "10px", marginBottom: "10px" }}
-          />
-
-          <button
-            type="submit"
-            style={{
-              padding: "10px 16px",
-              border: "none",
-              borderRadius: "8px",
-              background: "#16a34a",
-              color: "white",
-            }}
-          >
-            Create Route
+          <button className="btn btn-dark" onClick={handleLogout}>
+            Logout
           </button>
-        </form>
-      </div>
+        </div>
 
-      {/* CREATE SCHEDULE */}
+        <div className="stats-grid">
+          <div className="stat-card">
+            <div className="stat-card-label">Routes</div>
+            <div className="stat-card-value">{routes.length}</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-card-label">Schedules</div>
+            <div className="stat-card-value">{schedules.length}</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-card-label">Booked</div>
+            <div className="stat-card-value">{bookedCount}</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-card-label">Reserved / Cancelled</div>
+            <div className="stat-card-value">
+              {reservedCount} / {cancelledCount}
+            </div>
+          </div>
+        </div>
 
-      <div style={{ marginTop: "30px", border: "1px solid #ccc", padding: "20px", borderRadius: "10px" }}>
-        <h2>Create Schedule</h2>
+        <div className="grid-2">
+          <div className="card">
+            <h2 className="section-title">Create Route</h2>
+            <p className="section-subtitle">
+              Create reusable routes first, then assign schedules to them.
+            </p>
 
-        <form onSubmit={handleCreateSchedule}>
-          <select
-            value={selectedRouteId}
-            onChange={(e) => setSelectedRouteId(e.target.value)}
-            style={{ width: "100%", padding: "10px", marginBottom: "10px" }}
-          >
-            <option value="">Select Route</option>
+            <form className="form-grid" onSubmit={handleCreateRoute}>
+              <div>
+                <label className="label">Route Number</label>
+                <input
+                  className="input"
+                  type="text"
+                  placeholder="Example: 138"
+                  value={routeNumber}
+                  onChange={(e) => setRouteNumber(e.target.value)}
+                />
+              </div>
 
-            {routes.map((route) => (
-              <option key={route._id} value={route._id}>
-                Route {route.routeNumber} | {route.routeFrom} → {route.routeTo}
-              </option>
-            ))}
-          </select>
+              <div>
+                <label className="label">Route From</label>
+                <input
+                  className="input"
+                  type="text"
+                  placeholder="Example: Colombo"
+                  value={routeFrom}
+                  onChange={(e) => setRouteFrom(e.target.value)}
+                />
+              </div>
 
-          <input
-            type="date"
-            value={travelDate}
-            onChange={(e) => setTravelDate(e.target.value)}
-            style={{ width: "100%", padding: "10px", marginBottom: "10px" }}
-          />
+              <div>
+                <label className="label">Route To</label>
+                <input
+                  className="input"
+                  type="text"
+                  placeholder="Example: Maharagama"
+                  value={routeTo}
+                  onChange={(e) => setRouteTo(e.target.value)}
+                />
+              </div>
 
-          <input
-            type="time"
-            value={travelTime}
-            onChange={(e) => setTravelTime(e.target.value)}
-            style={{ width: "100%", padding: "10px", marginBottom: "10px" }}
-          />
+              <button className="btn btn-success" type="submit">
+                Create Route
+              </button>
+            </form>
+          </div>
 
-          <input
-            type="text"
-            placeholder="Bus Number"
-            value={busNumber}
-            onChange={(e) => setBusNumber(e.target.value)}
-            style={{ width: "100%", padding: "10px", marginBottom: "10px" }}
-          />
+          <div className="card">
+            <h2 className="section-title">Create Schedule</h2>
+            <p className="section-subtitle">
+              Choose an existing route and create a dated schedule for booking.
+            </p>
 
-          <input
-            type="number"
-            value={totalSeats}
-            onChange={(e) => setTotalSeats(e.target.value)}
-            style={{ width: "100%", padding: "10px", marginBottom: "10px" }}
-          />
+            <form className="form-grid" onSubmit={handleCreateSchedule}>
+              <div>
+                <label className="label">Route</label>
+                <select
+                  className="select"
+                  value={selectedRouteId}
+                  onChange={(e) => setSelectedRouteId(e.target.value)}
+                >
+                  <option value="">Select Route</option>
+                  {routes.map((route) => (
+                    <option key={route._id} value={route._id}>
+                      Route {route.routeNumber} | {route.routeFrom} → {route.routeTo}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-          <button
-            type="submit"
-            style={{
-              padding: "10px 16px",
-              border: "none",
-              borderRadius: "8px",
-              background: "#2563eb",
-              color: "white",
-            }}
-          >
-            Create Schedule
-          </button>
-        </form>
-      </div>
+              <div>
+                <label className="label">Travel Date</label>
+                <input
+                  className="input"
+                  type="date"
+                  value={travelDate}
+                  onChange={(e) => setTravelDate(e.target.value)}
+                />
+              </div>
 
-      {/* RESERVE SEAT */}
+              <div>
+                <label className="label">Travel Time</label>
+                <input
+                  className="input"
+                  type="time"
+                  value={travelTime}
+                  onChange={(e) => setTravelTime(e.target.value)}
+                />
+              </div>
 
-      <div style={{ marginTop: "30px", border: "1px solid #ccc", padding: "20px", borderRadius: "10px" }}>
-        <h2>Reserve Seat</h2>
+              <div>
+                <label className="label">Bus Number</label>
+                <input
+                  className="input"
+                  type="text"
+                  placeholder="Example: NB-1025"
+                  value={busNumber}
+                  onChange={(e) => setBusNumber(e.target.value)}
+                />
+              </div>
 
-        <select
-          value={reserveScheduleId}
-          onChange={(e) => handleReserveScheduleChange(e.target.value)}
-          style={{ width: "100%", padding: "10px", marginBottom: "10px" }}
-        >
-          <option value="">Select Schedule</option>
+              <div>
+                <label className="label">Total Seats</label>
+                <input
+                  className="input"
+                  type="number"
+                  value={totalSeats}
+                  onChange={(e) => setTotalSeats(e.target.value)}
+                />
+              </div>
 
-          {schedules.map((schedule) => (
-            <option key={schedule._id} value={schedule._id}>
-              Route {schedule.routeId?.routeNumber} | {schedule.travelDate} | {schedule.travelTime}
-            </option>
-          ))}
-        </select>
+              <button className="btn btn-primary" type="submit">
+                Create Schedule
+              </button>
+            </form>
+          </div>
+        </div>
 
-        {reserveScheduleDetails && (
-          <>
-            <SeatLayout
-              bookedSeats={reserveScheduleDetails.bookedSeats || []}
-              selectedSeat={reserveSeatNumber}
-              onSelectSeat={setReserveSeatNumber}
-              title="Select Seat to Reserve"
-            />
+        <div className="spacer-20"></div>
 
-            <input
-              type="text"
-              placeholder="Reserved For"
-              value={reserveName}
-              onChange={(e) => setReserveName(e.target.value)}
-              style={{ width: "100%", padding: "10px", marginTop: "10px" }}
-            />
+        <div className="card">
+          <h2 className="section-title">Reserve Seat</h2>
+          <p className="section-subtitle">
+            Choose a schedule, view the seat layout, and mark an available seat as reserved.
+          </p>
 
-            <input
-              type="text"
-              placeholder="Phone"
-              value={reservePhone}
-              onChange={(e) => setReservePhone(e.target.value)}
-              style={{ width: "100%", padding: "10px", marginTop: "10px" }}
-            />
+          <div className="form-grid">
+            <div>
+              <label className="label">Schedule</label>
+              <select
+                className="select"
+                value={reserveScheduleId}
+                onChange={(e) => handleReserveScheduleChange(e.target.value)}
+              >
+                <option value="">Select Schedule</option>
+                {schedules.map((schedule) => (
+                  <option key={schedule._id} value={schedule._id}>
+                    Route {schedule.routeId?.routeNumber} | {schedule.routeId?.routeFrom} → {schedule.routeId?.routeTo} | {schedule.travelDate} | {schedule.travelTime}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-            <button
-              onClick={handleReserveSeat}
-              style={{
-                marginTop: "10px",
-                padding: "10px 16px",
-                border: "none",
-                borderRadius: "8px",
-                background: "#f59e0b",
-                color: "white",
-              }}
-            >
-              Reserve Seat
-            </button>
-          </>
+            {reserveScheduleDetails && (
+              <>
+                <div className="summary-grid">
+                  <div className="summary-item">
+                    <span className="summary-item-label">Route</span>
+                    <span className="summary-item-value">
+                      {reserveScheduleDetails.routeId?.routeNumber} |{" "}
+                      {reserveScheduleDetails.routeId?.routeFrom} →{" "}
+                      {reserveScheduleDetails.routeId?.routeTo}
+                    </span>
+                  </div>
+                  <div className="summary-item">
+                    <span className="summary-item-label">Schedule</span>
+                    <span className="summary-item-value">
+                      {reserveScheduleDetails.travelDate} | {reserveScheduleDetails.travelTime}
+                    </span>
+                  </div>
+                  <div className="summary-item">
+                    <span className="summary-item-label">Total Seats</span>
+                    <span className="summary-item-value">
+                      {reserveScheduleDetails.totalSeats}
+                    </span>
+                  </div>
+                </div>
+
+                <SeatLayout
+                  title="Select Seat to Reserve"
+                  seatStatuses={reserveScheduleDetails.seatStatuses || []}
+                  bookedSeats={reserveScheduleDetails.bookedSeats || []}
+                  selectedSeat={reserveSeatNumber}
+                  onSelectSeat={setReserveSeatNumber}
+                  totalSeats={reserveScheduleDetails.totalSeats || 40}
+                />
+
+                <div className="grid-2">
+                  <div>
+                    <label className="label">Reserved For</label>
+                    <input
+                      className="input"
+                      type="text"
+                      placeholder="Optional name"
+                      value={reserveName}
+                      onChange={(e) => setReserveName(e.target.value)}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="label">Phone Number</label>
+                    <input
+                      className="input"
+                      type="text"
+                      placeholder="Optional phone"
+                      value={reservePhone}
+                      onChange={(e) => setReservePhone(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <button className="btn btn-warning" onClick={handleReserveSeat}>
+                  Mark Seat as Reserved
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+
+        <div className="spacer-20"></div>
+
+        <div className="card table-card">
+          <h2 className="section-title">Routes</h2>
+          <div className="table-scroll">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Route Number</th>
+                  <th>From</th>
+                  <th>To</th>
+                </tr>
+              </thead>
+              <tbody>
+                {routes.map((route) => (
+                  <tr key={route._id}>
+                    <td>{route.routeNumber}</td>
+                    <td>{route.routeFrom}</td>
+                    <td>{route.routeTo}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="spacer-20"></div>
+
+        <div className="card table-card">
+          <h2 className="section-title">Schedules</h2>
+          <div className="table-scroll">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Route</th>
+                  <th>Date</th>
+                  <th>Time</th>
+                  <th>Bus</th>
+                  <th>Total Seats</th>
+                </tr>
+              </thead>
+              <tbody>
+                {schedules.map((schedule) => (
+                  <tr key={schedule._id}>
+                    <td>
+                      {schedule.routeId?.routeNumber} | {schedule.routeId?.routeFrom} →{" "}
+                      {schedule.routeId?.routeTo}
+                    </td>
+                    <td>{schedule.travelDate}</td>
+                    <td>{schedule.travelTime}</td>
+                    <td>{schedule.busNumber}</td>
+                    <td>{schedule.totalSeats}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="spacer-20"></div>
+
+        <div className="card table-card">
+          <h2 className="section-title">Bookings</h2>
+          <div className="table-scroll">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Booking ID</th>
+                  <th>Name</th>
+                  <th>Phone</th>
+                  <th>Seat</th>
+                  <th>Route</th>
+                  <th>Date</th>
+                  <th>Time</th>
+                  <th>Bus</th>
+                  <th>Status</th>
+                  <th>Change Seat</th>
+                  <th>Cancel</th>
+                </tr>
+              </thead>
+              <tbody>
+                {bookings.map((booking) => (
+                  <tr key={booking._id}>
+                    <td>{booking.bookingId}</td>
+                    <td>{booking.passengerName}</td>
+                    <td>{booking.phoneNumber}</td>
+                    <td>{booking.seatNumber}</td>
+                    <td>
+                      {booking.routeNumber} | {booking.routeFrom} → {booking.routeTo}
+                    </td>
+                    <td>{booking.travelDate}</td>
+                    <td>{booking.travelTime}</td>
+                    <td>{booking.busNumber}</td>
+                    <td>{getStatusBadge(booking.status)}</td>
+                    <td>
+                      {booking.status !== "CANCELLED" && (
+                        <button
+                          className="btn btn-primary"
+                          onClick={() => openSeatChangeModal(booking)}
+                        >
+                          Change
+                        </button>
+                      )}
+                    </td>
+                    <td>
+                      {booking.status !== "CANCELLED" && (
+                        <button
+                          className="btn btn-danger"
+                          onClick={() => handleCancelBooking(booking._id)}
+                        >
+                          Cancel
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {editingBooking && editScheduleDetails && (
+          <div className="modal-overlay">
+            <div className="modal-card">
+              <h2 style={{ marginTop: 0 }}>Change Booking Seat</h2>
+
+              <div className="summary-grid">
+                <div className="summary-item">
+                  <span className="summary-item-label">Booking ID</span>
+                  <span className="summary-item-value">{editingBooking.bookingId}</span>
+                </div>
+                <div className="summary-item">
+                  <span className="summary-item-label">Passenger</span>
+                  <span className="summary-item-value">{editingBooking.passengerName}</span>
+                </div>
+                <div className="summary-item">
+                  <span className="summary-item-label">Current Seat</span>
+                  <span className="summary-item-value">{editingBooking.seatNumber}</span>
+                </div>
+                <div className="summary-item">
+                  <span className="summary-item-label">New Seat</span>
+                  <span className="summary-item-value">{newSeatNumber}</span>
+                </div>
+                <div className="summary-item">
+                  <span className="summary-item-label">Total Seats</span>
+                  <span className="summary-item-value">{editScheduleDetails.totalSeats}</span>
+                </div>
+              </div>
+
+              <div className="spacer-20"></div>
+
+              <SeatLayout
+                title="Select New Seat"
+                seatStatuses={editScheduleDetails.seatStatuses || []}
+                bookedSeats={editScheduleDetails.bookedSeats || []}
+                selectedSeat={newSeatNumber}
+                onSelectSeat={setNewSeatNumber}
+                allowCurrentSeat={editingBooking.seatNumber}
+                totalSeats={editScheduleDetails.totalSeats || 40}
+              />
+
+              <div className="actions-inline" style={{ marginTop: "20px" }}>
+                <button className="btn btn-success" onClick={handleUpdateSeat}>
+                  Update Seat
+                </button>
+
+                <button className="btn btn-secondary" onClick={closeSeatChangeModal}>
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
         )}
       </div>
-
-      {/* BOOKINGS */}
-
-      <div style={{ marginTop: "40px" }}>
-        <h2>All Bookings</h2>
-
-        <table border="1" cellPadding="10" style={{ borderCollapse: "collapse", width: "100%" }}>
-          <thead>
-            <tr>
-              <th>Booking ID</th>
-              <th>Name</th>
-              <th>Seat</th>
-              <th>Route</th>
-              <th>Date</th>
-              <th>Time</th>
-              <th>Status</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {bookings.map((booking) => (
-              <tr key={booking._id}>
-                <td>{booking.bookingId}</td>
-                <td>{booking.passengerName}</td>
-                <td>{booking.seatNumber}</td>
-                <td>{booking.routeNumber}</td>
-                <td>{booking.travelDate}</td>
-                <td>{booking.travelTime}</td>
-                <td>{booking.status}</td>
-
-                <td>
-                  {booking.status !== "CANCELLED" && (
-                    <button
-                      onClick={() => handleCancelBooking(booking._id)}
-                      style={{
-                        padding: "6px 12px",
-                        border: "none",
-                        borderRadius: "6px",
-                        background: "#dc2626",
-                        color: "white",
-                      }}
-                    >
-                      Cancel
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
     </div>
   );
 }

@@ -26,7 +26,7 @@ router.post("/", async (req, res) => {
       busScheduleId,
     } = req.body;
 
-    const schedule = await BusSchedule.findById(busScheduleId).populate("routeId");
+    const schedule = await BusSchedule.findById(busScheduleId);
 
     if (!schedule) {
       return res.status(404).json({ message: "Bus schedule not found" });
@@ -83,7 +83,7 @@ router.post("/reserve", protectAdmin, async (req, res) => {
       busScheduleId,
     } = req.body;
 
-    const schedule = await BusSchedule.findById(busScheduleId).populate("routeId");
+    const schedule = await BusSchedule.findById(busScheduleId);
 
     if (!schedule) {
       return res.status(404).json({ message: "Bus schedule not found" });
@@ -123,7 +123,7 @@ router.post("/reserve", protectAdmin, async (req, res) => {
   }
 });
 
-// Admin cancels a booking or reserved seat
+// Admin cancels booking
 router.put("/:id/cancel", protectAdmin, async (req, res) => {
   try {
     const booking = await Booking.findById(req.params.id);
@@ -150,6 +150,62 @@ router.put("/:id/cancel", protectAdmin, async (req, res) => {
 
     res.json({
       message: "Booking cancelled successfully",
+      booking,
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+});
+
+// Admin changes seat
+router.put("/:id/change-seat", protectAdmin, async (req, res) => {
+  try {
+    const { newSeatNumber } = req.body;
+
+    if (!newSeatNumber) {
+      return res.status(400).json({ message: "New seat number is required" });
+    }
+
+    const booking = await Booking.findById(req.params.id);
+
+    if (!booking) {
+      return res.status(404).json({ message: "Booking not found" });
+    }
+
+    if (booking.status === "CANCELLED") {
+      return res.status(400).json({ message: "Cannot change seat for cancelled booking" });
+    }
+
+    const schedule = await BusSchedule.findById(booking.busScheduleId);
+
+    if (!schedule) {
+      return res.status(404).json({ message: "Schedule not found" });
+    }
+
+    if (
+      newSeatNumber !== booking.seatNumber &&
+      schedule.bookedSeats.includes(newSeatNumber)
+    ) {
+      return res.status(400).json({ message: "Selected seat is already occupied" });
+    }
+
+    schedule.bookedSeats = schedule.bookedSeats.filter(
+      (seat) => seat !== booking.seatNumber
+    );
+
+    if (!schedule.bookedSeats.includes(newSeatNumber)) {
+      schedule.bookedSeats.push(newSeatNumber);
+    }
+
+    booking.seatNumber = newSeatNumber;
+
+    await schedule.save();
+    await booking.save();
+
+    res.json({
+      message: "Seat updated successfully",
       booking,
     });
   } catch (error) {

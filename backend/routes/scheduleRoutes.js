@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const BusSchedule = require("../models/BusSchedule");
+const Booking = require("../models/Booking");
 const { protectAdmin } = require("../middleware/authMiddleware");
 
 router.post("/", protectAdmin, async (req, res) => {
@@ -72,7 +73,20 @@ router.get("/:id", async (req, res) => {
       return res.status(404).json({ message: "Schedule not found" });
     }
 
-    res.json(schedule);
+    const activeBookings = await Booking.find({
+      busScheduleId: schedule._id,
+      status: { $in: ["BOOKED", "RESERVED"] },
+    }).select("seatNumber status");
+
+    const seatStatuses = activeBookings.map((booking) => ({
+      seatNumber: booking.seatNumber,
+      status: booking.status,
+    }));
+
+    res.json({
+      ...schedule.toObject(),
+      seatStatuses,
+    });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

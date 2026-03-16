@@ -25,56 +25,101 @@ function ConfirmationPage() {
 
   if (loading) {
     return (
-      <div style={{ padding: "20px" }}>
-        <h2>Loading booking details...</h2>
+      <div className="app-shell">
+        <div className="page-container">
+          <div className="card">
+            <h2>Loading booking details...</h2>
+          </div>
+        </div>
       </div>
     );
   }
 
   if (!booking) {
     return (
-      <div style={{ padding: "20px" }}>
-        <h2>Booking not found</h2>
-        <Link to="/booking">Go Back to Booking</Link>
+      <div className="app-shell">
+        <div className="page-container">
+          <div className="card">
+            <h2>Booking not found</h2>
+            <Link to="/booking">Go Back to Booking</Link>
+          </div>
+        </div>
       </div>
     );
   }
 
   return (
-    <div style={{ padding: "20px" }}>
-      <h1>Booking Confirmed</h1>
-      <p style={{ color: "green", fontWeight: "bold" }}>
-        Your seat has been booked successfully.
-      </p>
+    <div className="app-shell">
+      <div className="page-container">
+        <div className="ticket-card">
+          <div className="ticket-header">
+            <h1 style={{ margin: 0 }}>Booking Confirmed</h1>
+            <p style={{ margin: "8px 0 0" }}>
+              Your seat has been booked successfully.
+            </p>
+          </div>
 
-      <div
-        style={{
-          marginTop: "20px",
-          padding: "20px",
-          border: "1px solid #ccc",
-          borderRadius: "10px",
-          maxWidth: "500px",
-          backgroundColor: "#f9f9f9",
-        }}
-      >
-        <p><strong>Booking ID:</strong> {booking.bookingId}</p>
-        <p><strong>Passenger Name:</strong> {booking.passengerName}</p>
-        <p><strong>Phone Number:</strong> {booking.phoneNumber}</p>
-        <p><strong>Seat Number:</strong> {booking.seatNumber}</p>
-        <p><strong>Route Number:</strong> {booking.routeNumber}</p>
-        <p><strong>Route:</strong> {booking.routeFrom} → {booking.routeTo}</p>
-        <p><strong>Travel Date:</strong> {booking.travelDate}</p>
-        <p><strong>Travel Time:</strong> {booking.travelTime}</p>
-        <p><strong>Bus Number:</strong> {booking.busNumber}</p>
-        <p><strong>Status:</strong> {booking.status}</p>
-      </div>
+          <div className="ticket-body">
+            <p className="status-success">Confirmation generated successfully.</p>
 
-      <div style={{ marginTop: "20px" }}>
-        <Link to="/booking" style={{ marginRight: "20px" }}>
-          Book Another Seat
-        </Link>
+            <div className="summary-grid">
+              <div className="summary-item">
+                <span className="summary-item-label">Booking ID</span>
+                <span className="summary-item-value">{booking.bookingId}</span>
+              </div>
+              <div className="summary-item">
+                <span className="summary-item-label">Passenger Name</span>
+                <span className="summary-item-value">{booking.passengerName}</span>
+              </div>
+              <div className="summary-item">
+                <span className="summary-item-label">Phone Number</span>
+                <span className="summary-item-value">{booking.phoneNumber}</span>
+              </div>
+              <div className="summary-item">
+                <span className="summary-item-label">Seat Number</span>
+                <span className="summary-item-value">{booking.seatNumber}</span>
+              </div>
+              <div className="summary-item">
+                <span className="summary-item-label">Route Number</span>
+                <span className="summary-item-value">{booking.routeNumber}</span>
+              </div>
+              <div className="summary-item">
+                <span className="summary-item-label">Route</span>
+                <span className="summary-item-value">
+                  {booking.routeFrom} → {booking.routeTo}
+                </span>
+              </div>
+              <div className="summary-item">
+                <span className="summary-item-label">Travel Date</span>
+                <span className="summary-item-value">{booking.travelDate}</span>
+              </div>
+              <div className="summary-item">
+                <span className="summary-item-label">Travel Time</span>
+                <span className="summary-item-value">{booking.travelTime}</span>
+              </div>
+              <div className="summary-item">
+                <span className="summary-item-label">Bus Number</span>
+                <span className="summary-item-value">{booking.busNumber}</span>
+              </div>
+              <div className="summary-item">
+                <span className="summary-item-label">Status</span>
+                <span className="summary-item-value">{booking.status}</span>
+              </div>
+            </div>
+          </div>
 
-        <Link to="/admin">Go to Admin Dashboard</Link>
+          <div className="ticket-actions">
+            <Link to="/booking" className="btn btn-primary">
+              Book Another Seat
+            </Link>
+            <Link to="/" className="btn btn-secondary">
+              Back to Home
+            </Link>
+            <Link to="/admin-login" className="btn btn-dark">
+              Admin Login
+            </Link>
+          </div>
+        </div>
       </div>
     </div>
   );

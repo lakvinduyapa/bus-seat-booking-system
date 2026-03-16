@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import API from "../services/api";
 import { setAdminToken } from "../services/auth";
 
@@ -23,7 +23,6 @@ function AdminLoginPage() {
       });
 
       setAdminToken(res.data.token);
-      alert("Login successful");
       navigate("/admin");
     } catch (error) {
       alert(error.response?.data?.message || "Login failed");
@@ -31,41 +30,45 @@ function AdminLoginPage() {
   };
 
   return (
-    <div style={{ padding: "20px", maxWidth: "400px", margin: "50px auto" }}>
-      <h1>Admin Login</h1>
+    <div className="auth-wrapper">
+      <div className="auth-card">
+        <h1 className="auth-title">Admin Login</h1>
+        <p className="auth-subtitle">
+          Sign in to manage routes, schedules, reservations and bookings.
+        </p>
 
-      <form onSubmit={handleLogin}>
-        <input
-          type="text"
-          placeholder="Admin Username"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          style={{ width: "100%", padding: "10px", marginBottom: "10px" }}
-        />
+        <form className="form-grid" onSubmit={handleLogin}>
+          <div>
+            <label className="label">Username</label>
+            <input
+              className="input"
+              type="text"
+              placeholder="Enter admin username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+            />
+          </div>
 
-        <input
-          type="password"
-          placeholder="Admin Password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          style={{ width: "100%", padding: "10px", marginBottom: "10px" }}
-        />
+          <div>
+            <label className="label">Password</label>
+            <input
+              className="input"
+              type="password"
+              placeholder="Enter admin password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </div>
 
-        <button
-          type="submit"
-          style={{
-            width: "100%",
-            padding: "12px",
-            border: "none",
-            borderRadius: "8px",
-            background: "#2563eb",
-            color: "white",
-            cursor: "pointer",
-          }}
-        >
-          Login
-        </button>
-      </form>
+          <button className="btn btn-primary btn-block" type="submit">
+            Login
+          </button>
+        </form>
+
+        <div style={{ marginTop: "18px" }}>
+          <Link to="/">← Back to Home</Link>
+        </div>
+      </div>
     </div>
   );
 }
